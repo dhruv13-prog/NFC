@@ -64,14 +64,18 @@ Run the SQL migration files in `supabase/migrations/` in exact order via the **S
 3. `supabase/migrations/003_storage_buckets.sql` — Creates the `nfc-assets` public bucket and admin-only upload/update/delete policies.
 
 ### Bootstrap Your First Administrator Account
-1. In the Supabase Dashboard, go to **Authentication → Users → Add User** and create your admin email + password (auto-confirm email).
-2. In the **Supabase SQL Editor**, promote your user profile to `admin`:
+1. **Google Sign-In / Sign-Up (Recommended)**:
+   - In **Supabase Dashboard → Authentication → Providers → Google**, toggle **Google** ON and enter your Google Cloud OAuth Client ID & Client Secret.
+   - Add your Vercel / local callback URL to Google Cloud Console Authorized Redirect URIs: `https://payaxsuzpvzjwljbmlvt.supabase.co/auth/callback`
+   - Add your Google email to `ADMIN_EMAILS` in `.env.local` and Vercel Environment Variables (e.g. `ADMIN_EMAILS=you@gmail.com`), OR promote your profile via SQL after first login.
+2. **Email/Password Admin (Optional)**:
+   - In the Supabase Dashboard, go to **Authentication → Users → Add User** and create your admin email + password, then run:
    ```sql
    UPDATE public.profiles
    SET role = 'admin', full_name = 'Platform Owner'
    WHERE email = 'your-admin@example.com';
    ```
-3. Visit `http://localhost:3000/login` and sign in.
+3. Visit `/login` and click **Continue with Google**.
 
 ---
 
