@@ -55,7 +55,7 @@ export async function GET(request: Request) {
         (user.user_metadata?.picture as string | undefined) ||
         null;
 
-      const { data: created } = await adminClient
+      const { data: created, error: createErr } = await adminClient
         .from("profiles")
         .upsert({
           id: user.id,
@@ -67,16 +67,26 @@ export async function GET(request: Request) {
         })
         .select("id, role, is_active")
         .single();
-      profile = created;
+      if (createErr) {
+        console.error("[auth/callback] profile upsert error:", createErr.message);
+      } else if (created) {
+        profile = created;
+      }
     } else if (shouldBeAdmin && profile.role !== "admin") {
-      const { data: promoted } = await adminClient
+      const { data: promoted, error: promoteErr } = await adminClient
         .from("profiles")
         .update({ role: "admin", is_active: true })
         .eq("id", user.id)
         .select("id, role, is_active")
         .single();
-      profile = promoted;
+      if (promoteErr) {
+        console.error("[auth/callback] admin promote error:", promoteErr.message);
+      } else if (promoted) {
+        profile = promoted;
+      }
     }
+  } else {
+    console.warn("[auth/callback] SUPABASE_SERVICE_ROLE_KEY is missing");
   }
 
   // Only active admins may enter /admin/* routes
