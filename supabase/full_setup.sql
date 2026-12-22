@@ -827,10 +827,16 @@ CREATE POLICY "Future tenant owners view own customer record"
   USING (owner_profile_id = (SELECT auth.uid()));
 
 -- 4. landing_pages (Published pages are publicly readable; Admins manage all)
-DROP POLICY IF EXISTS "Public can view published landing pages" ON public.landing_pages;
-CREATE POLICY "Public can view published landing pages"
+DROP POLICY IF EXISTS "Anon can view published landing pages" ON public.landing_pages;
+CREATE POLICY "Anon can view published landing pages"
   ON public.landing_pages FOR SELECT
-  TO anon, authenticated
+  TO anon
+  USING (is_published = true);
+
+DROP POLICY IF EXISTS "Authenticated view published or admin all landing pages" ON public.landing_pages;
+CREATE POLICY "Authenticated view published or admin all landing pages"
+  ON public.landing_pages FOR SELECT
+  TO authenticated
   USING (is_published = true OR private.is_admin());
 
 DROP POLICY IF EXISTS "Admins manage landing pages" ON public.landing_pages;
@@ -841,10 +847,22 @@ CREATE POLICY "Admins manage landing pages"
   WITH CHECK (private.is_admin());
 
 -- 5. landing_page_buttons (Visible buttons on published pages are publicly readable)
-DROP POLICY IF EXISTS "Public can view buttons of published landing pages" ON public.landing_page_buttons;
-CREATE POLICY "Public can view buttons of published landing pages"
+DROP POLICY IF EXISTS "Anon can view buttons of published landing pages" ON public.landing_page_buttons;
+CREATE POLICY "Anon can view buttons of published landing pages"
   ON public.landing_page_buttons FOR SELECT
-  TO anon, authenticated
+  TO anon
+  USING (
+    is_visible = true
+    AND EXISTS (
+      SELECT 1 FROM public.landing_pages lp
+      WHERE lp.id = landing_page_id AND lp.is_published = true
+    )
+  );
+
+DROP POLICY IF EXISTS "Authenticated can view buttons of published landing pages" ON public.landing_page_buttons;
+CREATE POLICY "Authenticated can view buttons of published landing pages"
+  ON public.landing_page_buttons FOR SELECT
+  TO authenticated
   USING (
     private.is_admin()
     OR (
